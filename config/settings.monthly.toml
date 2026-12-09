@@ -1,0 +1,9 @@
+extends = "settings.toml"
+
+[report]
+pipeline = [] # Hier die registrierten Pipelines für den Monatslauf eintragen.
+
+[window]
+period = "month"
+end_date = ""
+rolling = false

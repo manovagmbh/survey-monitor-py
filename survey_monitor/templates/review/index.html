@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="same-origin">
+  <title>Mailfreigabe · MANOVA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='review.css') }}">
+  <script src="{{ url_for('static', filename='review.js') }}" defer></script>
+</head>
+<body data-batch="{{ batch.id if batch else '' }}" data-status="{{ batch.status if batch else 'empty' }}">
+  {% macro change(value, digits=1, unit='%') -%}
+    {% set rounded = value | round(digits) if value is not none else 0 -%}
+    <span class="{{ 'change-positive' if rounded > 0 else 'change-negative' if rounded < 0 else '' }}">{{ value | change(digits, unit) }}</span>
+  {%- endmacro %}
+  {% macro sort_button(key, label, sort_label) -%}
+    <button type="button" class="sort-button" data-sort="{{ key }}" aria-label="{{ sort_label }}">
+      {{ label }} <span class="sort-indicator" aria-hidden="true">↕</span>
+    </button>
+  {%- endmacro %}
+  <header class="topbar">
+    <a class="logo-crop" href="{{ url_for('index') }}" aria-label="MANOVA Mailfreigabe"><img src="{{ url_for('logo') }}" alt="MANOVA" width="150" height="150"></a>
+    <span class="local-label"><span class="status-dot"></span> Interne Mailfreigabe</span>
+  </header>
+  <main>
+    <div class="page-heading">
+      <div><p class="eyebrow">SURVEY MONITOR</p><h1>Mails prüfen &amp; freigeben</h1>
+      <p class="subtitle">Berichte ansehen, Empfänger auswählen und den Versand gemeinsam freigeben.</p></div>
+      {% if batch %}<div class="period-label"><span>Berichtszeitraum</span><strong>{{ periods.current.label }}</strong><small>{{ 'Demo' if batch.context.demo else 'Echte Daten' }} · {{ rows|length }} Berichte</small></div>{% endif %}
+    </div>
+    {% if batch %}
+      {% if error %}<div class="notice error-notice" role="alert">{{ error }}</div>{% endif %}
+      {% if batch.context.demo %}<div class="notice demo"><strong>Demo mit Beispieldaten.</strong> Sie können den gesamten Ablauf testen. Auch nach Freigabe wird keine E-Mail versendet. Adressänderungen bleiben in dieser Demo und ändern keine Empfängerdateien.</div>{% endif %}
+      {% if batch.status == 'processing' %}<div class="notice" role="status"><strong>Versand läuft.</strong> Die Freigabe wurde angenommen. Diese Seite aktualisiert sich automatisch; ein weiterer Versand ist gesperrt.</div>{% endif %}
+      <section class="metrics" aria-label="Übersicht">
+        <div class="metric"><span>Berichte zur Prüfung</span><strong>{{ totals.recipients }}</strong></div>
+        <div class="metric"><span>Für Versand geeignet</span><strong id="recommended-count">{{ totals.recommended }}</strong></div>
+        {% if has_surveys %}
+          <div class="metric"><span>Antworten aktuell</span><strong>{{ totals.responses|number(0) }}</strong></div>
+          <div class="metric {{ 'metric-alert' if totals.no_data else '' }}"><span>Ohne Daten aktuell / Vorjahr</span><strong>{{ totals.no_data }}</strong></div>
+        {% endif %}
+      </section>
+      <section class="review-panel">
+        <div class="table-toolbar">
+            <div><h2>Empfänger &amp; Kennzahlen</h2><p>Empfängeradressen sind bearbeitbar. Änderungen werden beim Abschluss gespeichert; nur ausgewählte Mails werden gesendet.</p></div>
+          <div class="table-filters">
+            <label class="search-label"><span class="sr-only">Nach Name, ID oder E-Mail suchen</span><input id="search" type="search" placeholder="Name, ID oder E-Mail suchen …"></label>
+            <label class="pipeline-filter"><span class="sr-only">Nach Pipeline filtern</span>
+              <select id="pipeline-filter">
+                <option value="">Alle Pipelines</option>
+                {% for pipeline in rows|map(attribute='pipeline')|unique|sort %}
+                <option value="{{ pipeline }}">{{ pipeline|upper }}</option>
+                {% endfor %}
+              </select>
+            </label>
+          </div>
+        </div>
+        <form method="post" action="{{ url_for('approve', batch_id=batch.id) }}" id="approval-form">
+          <input type="hidden" name="token" value="{{ batch.token }}">
+          <div class="selection-tools"><button type="button" class="text-button" id="select-recommended" {% if batch.status != 'pending' %}disabled{% endif %}>Sichtbare geeignete auswählen</button><button type="button" class="text-button" id="clear-selection" {% if batch.status != 'pending' %}disabled{% endif %}>Auswahl leeren</button><span id="visible-count" aria-live="polite">{{ rows|length }} Einträge</span></div>
+          <div class="table-scroll">
+            <table class="recipient-table">
+              <thead>
+                <tr>
+                  <th scope="col"><span class="sr-only">Auswahl</span></th>
+                  <th scope="col">Empfänger</th>
+                  <th scope="col">{{ sort_button('pipeline', 'Pipeline', 'Nach Pipeline sortieren') }}</th>
+                  {% if has_surveys %}
+                    <th scope="col">{{ sort_button('yearPercent', 'Aktuell / Vorjahreszeitraum', 'Nach Prozentänderung zum Vorjahr sortieren') }} <span>{{ periods.current.label }} / {{ periods.year.label }}</span></th>
+                    <th scope="col">{{ sort_button('seasonPercent', 'Saison bis jetzt', 'Nach Prozentänderung zur Vorsaison sortieren') }} <span>aktuelle Saison / Vorsaison</span></th>
+                  {% endif %}
+                  <th scope="col"><span class="sr-only">Mailvorschau</span></th>
+                </tr>
+              </thead>
+              <tbody>
+              {% for row in rows %}
+                {% set stats = row.report.stats %}
+                {% set changes = row.report.changes if row.survey else {'change_year_percent': none, 'change_season_percent': none} %}
+                <tr class="recipient-row {{ 'no-data' if row.no_data else '' }} {{ 'blocked' if row.blocked else '' }}" data-search="{{ (row.name ~ ' ' ~ row.unit_id ~ ' ' ~ row.pipeline ~ ' ' ~ row.source_ids|join(' '))|lower }}" data-demo="{{ 'true' if batch.context.demo else 'false' }}"
+                    data-pipeline="{{ row.pipeline }}" data-year-percent="{{ changes.change_year_percent|round(1) if changes.change_year_percent is not none else '' }}" data-season-percent="{{ changes.change_season_percent|round(1) if changes.change_season_percent is not none else '' }}">
+                  <td class="check-cell"><input type="checkbox" name="selected" value="{{ row.id }}" aria-label="{{ row.name }} auswählen" data-no-data="{{ 'true' if row.no_data else 'false' }}" data-locked="{{ 'true' if row.blocked or batch.status != 'pending' else 'false' }}" {% if row.blocked or batch.status != 'pending' %}disabled{% endif %} {% if row.id in selected_ids or (batch.status == 'processing' and batch['items'][loop.index0].selected) %}checked{% endif %}></td>
+                  <td class="recipient-info"><strong>{{ row.name }}</strong><div class="unit-meta">{{ row.unit_id }}</div>{% if row.source_ids|length > 1 %}<div class="member-ids">Quell-IDs: {{ row.source_ids|join(', ') }}</div>{% endif %}<div class="email-address"><label class="sr-only" for="email-{{ row.id }}">E-Mail für {{ row.name }}</label><input class="email-input" id="email-{{ row.id }}" name="email_{{ row.id }}" type="text" inputmode="email" autocomplete="off" spellcheck="false" maxlength="2000" value="{{ row.email_value }}" placeholder="E-Mail-Adresse eintragen" data-original="{{ row.emails|join('; ') }}" data-virtual="{{ 'true' if row.virtual else 'false' }}" {% if batch.status != 'pending' %}readonly{% endif %}><small>{{ 'Eine Adresse für die gemeinsame Einheit' if row.virtual else 'Mehrere Adressen mit ; trennen' }}</small></div>{% if row.blocked %}<span class="badge blocked-badge">{{ row.blocked }}</span>{% elif row.email_missing and not batch.context.demo %}<span class="badge blocked-badge" data-address-status>Empfängeradresse fehlt</span>{% elif row.no_data %}<span class="badge alert-badge" data-address-status>Keine Daten · nur mit manueller Auswahl</span>{% else %}<span class="badge eligible-badge" data-address-status>Für Versand geeignet</span>{% endif %}</td>
+                  <td class="pipeline-cell">{{ row.pipeline|upper }}</td>
+                  {% if row.survey %}
+                  <td class="numbers"><strong>{{ stats.current.count|number(0) }} / {{ stats.year.count|number(0) }}</strong><small>{{ change(changes.change_year_percent) }}</small></td>
+                  <td class="numbers">
+                    {% if stats.season is defined %}
+                    <strong>{{ stats.season.count|number(0) }} / {{ stats.season_year.count|number(0) }}</strong>
+                    <span class="comparison">{{ row.report.periods.season.label }}<br>{{ row.report.periods.season_year.label }}</span>
+                    <small>{{ change(changes.change_season_count, 0, '') }} · {{ change(changes.change_season_percent) }}</small>
+                    {% else %}
+                    <span class="comparison">Saisondaten fehlen in diesem Entwurf</span>
+                    {% endif %}
+                  </td>
+                  {% elif has_surveys %}
+                    <td class="numbers">–</td>
+                    <td class="numbers">–</td>
+                  {% endif %}
+                  <td><a class="preview-link" href="{{ url_for('preview', batch_id=batch.id, item_id=row.id) }}" target="_blank" rel="noopener">Vorschau <span aria-hidden="true">↗</span></a></td>
+                </tr>
+              {% endfor %}
+              </tbody>
+            </table>
+            <p id="no-matches" class="no-matches" hidden>Keine passenden Empfänger gefunden.</p>
+          </div>
+          {% if has_surveys %}<div class="table-note"><span class="legend-dot"></span> Rot hinterlegte Zeilen haben im Berichtszeitraum und im Vorjahreszeitraum keine Antworten. Der Versand ist per manueller Auswahl möglich.</div>{% endif %}
+        </form>
+      </section>
+        <div class="send-bar">
+          <div><strong id="selection-summary" aria-live="polite">0 von {{ rows|length }} Berichten ausgewählt</strong><p>Alle geänderten Adressen werden gespeichert, auch ohne Auswahl. Nur ausgewählte Mails werden gesendet; übrige Einträge werden aus der Freigabeliste entfernt.</p><p id="override-summary" class="override-note" hidden></p></div>
+          <button type="submit" form="approval-form" class="primary-button" id="send-button" {% if batch.status != 'pending' %}disabled{% endif %}>{{ 'Versand läuft …' if batch.status == 'processing' else 'Auswahl abschließen' }}</button>
+        </div>
+        <noscript><p class="notice">JavaScript ist deaktiviert. Auswahl und Freigabe funktionieren weiterhin; die Liste aktualisiert sich beim Neuladen. Ohne Auswahl wird die gesamte Liste verworfen.</p></noscript>
+    {% else %}
+      {% if last and last.result %}
+        {% set sent = last.result.results|selectattr('status', 'equalto', 'SENT')|list|length %}
+        {% set skipped = last.result.results|selectattr('status', 'equalto', 'MANUAL_NOT_SELECTED')|list|length %}
+        <div class="notice {{ 'error-notice' if last.result.exit_code else '' }}" role="status"><strong>Letzte Freigabe abgeschlossen.</strong> {{ sent }} Mails von Amazon SES angenommen · {{ skipped }} nicht ausgewählt.{% if last.context.demo %} Demo: keine echten Mails versendet.{% endif %}{% if last.result.exit_code %} Beim Versand sind Fehler aufgetreten. Bitte die Versandprotokolle unter output/logs prüfen.{% endif %}</div>
+      {% endif %}
+      <section class="empty-state"><span class="empty-icon" aria-hidden="true">✓</span><p class="eyebrow">ALLES ERLEDIGT</p><h2>Keine Mails zur Freigabe</h2><p>Die Liste ist leer. Sobald der nächste Berichtslauf neue Mails bereitstellt, erscheinen sie automatisch hier.</p><span class="waiting-label"><span class="status-dot"></span> Wartet auf den nächsten Berichtslauf</span></section>
+    {% endif %}
+    <footer>MANOVA · Survey Monitor <span>Quellen und Antwortzahlen ungewichtet</span></footer>
+  </main>
+</body>
+</html>

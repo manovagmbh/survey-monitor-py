@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "survey-monitor"
+version = "0.1.0"
+description = "Scheduled SAMON and TMONA survey overview emails"
+requires-python = ">=3.11"
+dependencies = [
+    "SQLAlchemy>=2.0,<2.1",
+    "psycopg2-binary>=2.9,<3",
+    "pandas>=2.2,<4",
+    "python-dotenv>=1.0,<2",
+    "Jinja2>=3.1.6,<4",
+    "tzdata>=2024.1",
+    "boto3>=1.35,<2",
+    "Flask>=3.1,<4",
+    "waitress>=3.0,<4",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+
+[project.scripts]
+survey-monitor = "survey_monitor.cli:main"
+
+[tool.setuptools]
+py-modules = ["load_data"]
+
+[tool.setuptools.packages.find]
+include = ["survey_monitor*"]
+
+[tool.setuptools.package-data]
+survey_monitor = ["templates/*.html", "templates/review/*.html", "review_static/*.css", "review_static/*.js", "pipelines/*/*.sql", "assets/*.png"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

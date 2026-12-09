@@ -1,0 +1,4 @@
+# Runtime dependencies are defined in pyproject.toml.
+# Run from the repository root: python -m pip install -r requirements.txt
+# Development and tests: python -m pip install -e ".[test]"
+.

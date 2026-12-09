@@ -1,0 +1,9 @@
+extends = "settings.toml"
+
+[report]
+pipeline = [] # Hier die registrierten Pipelines für den Tageslauf eintragen.
+
+[window]
+period = "days"
+size_days = 1
+end_date = ""

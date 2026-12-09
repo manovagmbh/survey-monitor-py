@@ -1,0 +1,13 @@
+{
+  "virtual_units": [
+    {
+      "id": "resort-123-125",
+      "pipeline": "samon_winter",
+      "unit_ids": [123, 124, 125],
+      "name": "Gemeinsames Skigebiet",
+      "greeting": "Liebes Team,",
+      "email": "kunde@example.com",
+      "enabled": false
+    }
+  ]
+}

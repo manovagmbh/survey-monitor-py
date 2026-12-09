@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vorschau · {{ item.mail.report.name }}</title><link rel="stylesheet" href="{{ url_for('static', filename='review.css') }}"></head>
+<body class="preview-page">
+  <header class="preview-toolbar"><a class="back-link" href="{{ url_for('index') }}">← Zur Freigabeliste</a><div><strong>{{ item.mail.subject }}</strong><span>An: {{ item.mail.contact.emails|join(', ') if item.mail.contact.emails else 'Keine Empfängeradresse' }}</span></div><span class="badge eligible-badge">Mailvorschau</span></header>
+  <iframe class="mail-frame" title="E-Mail an {{ item.mail.report.name }}" src="{{ url_for('mail_html', batch_id=batch.id, item_id=item.id) }}" sandbox=""></iframe>
+</body>
+</html>

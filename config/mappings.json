@@ -1,0 +1,48 @@
+{
+  "samon_winter": {
+    "source": {
+      "labels": {
+        "w": "Website der Seilbahn",
+        "fb": "Facebook",
+        "inst": "Instagram",
+        "insta": "Instagram",
+        "instasto": "Instagram Stories",
+        "n": "Newsletter",
+        "skiline": "Skiline",
+        "wlan": "WLAN",
+        "nl_wlan": "WLAN",
+        "qr": "QR-Code",
+        "qr_mail": "QR-Code"
+      },
+      "seasonal_labels": {
+        "shop": "Webshop-Checkout",
+        "app": "App",
+        "t_wlan": "WLAN Therme",
+        "pano": "Panorama Tafeln",
+        "pushpanda": "Pushpanda",
+        "pano_piste": "Panorama Tafeln Piste"
+      },
+      "missing_values": [],
+      "case_insensitive": true
+    }
+  },
+  "tmona": {
+    "source": {
+      "labels": {
+        "print:50": "Print",
+        "print:51": "Website",
+        "print:52": "Customer Journey",
+        "print:53": "Newsletter-CRM",
+        "print:54": "Social Media",
+        "print:55": "Apps",
+        "wlan:30": "QR-Code Link",
+        "print:56": "Partner Hotell",
+        "print:1": "Stadtplan",
+        "print:4": "Gästecard",
+        "wlan:*": "WLAN"
+      },
+      "missing_values": [],
+      "case_insensitive": true
+    }
+  }
+}

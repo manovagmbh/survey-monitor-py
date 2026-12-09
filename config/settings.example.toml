@@ -1,0 +1,51 @@
+# Zentrale Einstellungen. Kommandozeilenargumente überschreiben diese Werte.
+# Vorlage ohne Zugangsdaten. Nach settings.toml kopieren und dort lokal ergänzen.
+
+[report]
+pipeline = ["samon_winter", "tmona"] # Wochenlauf; [] deaktiviert den Lauf
+timezone = "Europe/Vienna"
+
+[window]
+period = "week"                   # week, month oder days
+size_days = 7                     # Anzahl Tage bei week/days; month = Kalendermonat
+end_date = ""                     # leer = automatisch; z.B. "08.01.2026"
+end_date_inclusive = false        # false: 08.01. ist Grenze -> 01.01.–07.01. bei 7 Tagen
+week_start = "monday"             # auch "Montag", "Sonntag" usw.; bei festem Enddatum ignoriert
+rolling = false                  # true: bis gestern statt abgeschlossene Kalenderwoche/-monat
+year_alignment = "auto"          # auto: week = 52 Wochen zurück, sonst Kalenderdaten
+
+[paths]
+# Relative Pfade beziehen sich auf den Ordner dieser TOML-Datei.
+recipients = "recipients.csv"
+virtual_units = "virtual_units.json"
+mappings = "mappings.json"
+output = "../output"
+state = ""                       # leer = output/state/deliveries.sqlite3
+logs = ""                        # leer = output/logs; je Lauf eine .log- und .json-Datei
+review_queue = ""                # leer = output/state/review_queue.sqlite3; bei Cron/UI identisch
+
+[database]
+connection = "zeitauswahl"        # bestehender get_connection_to_insert(db="zeitauswahl")
+query_timeout = 120
+
+[ses]
+# Amazon SES API über HTTPS. Region und verifizierten Absender ergänzen.
+region = ""                      # z.B. "eu-central-1"; tatsächliche SES-Region verwenden
+sender = ""
+sender_name = "MANOVA"
+reply_to = "support@manova.at"   # Standardadresse für Antworten
+configuration_set = ""           # optionaler SES-Konfigurationssatz
+aws_access_key_id = ""           # AWS API-Zugangsdaten; keine SES-SMTP-Zugangsdaten
+aws_secret_access_key = ""      # "AMAZON_SES_KEY" liest den Schlüssel aus .env
+aws_session_token = ""           # nur für temporäre AWS-Zugangsdaten
+profile_name = ""                # alternativ AWS-Profil; dann Zugangsdaten oben leer lassen
+timeout_seconds = 30
+
+[review_ui]
+host = "127.0.0.1"                # lokal; "0.0.0.0" = alle IPv4-Schnittstellen für LAN/VPN
+port = 8080
+service_url = ""                  # leer = vorhandenen lokalen Dienst suchen oder selbst starten
+username = "reviewer"             # optionaler HTTP-Basic-Login, aktiv sobald password gesetzt ist
+password = ""
+allowed_hosts = ["localhost", "review-ui"] # eigene interne DNS-Namen hier ergänzen; private IPs erlaubt
+allowed_networks = ["127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "::1/128", "fc00::/7", "fe80::/10"]

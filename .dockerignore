@@ -1,0 +1,15 @@
+.git
+.venv
+.env
+.env.*
+output
+config/recipients.csv
+config/virtual_units.json
+config/settings.toml
+config/*.lock
+__pycache__
+.pytest_cache
+*.egg-info
+build
+dist
+tests

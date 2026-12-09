@@ -1,0 +1,25 @@
+services:
+  survey-monitor:
+    build: .
+    image: survey-monitor:local
+    env_file: .env
+    environment:
+      REVIEW_UI_URL: http://review-ui:8080
+    volumes:
+      - ./config:/app/config:ro
+      - ./output:/app/output
+    command: []
+    restart: "no"
+  review-ui:
+    build: .
+    image: survey-monitor:local
+    env_file: .env
+    volumes:
+      - ./config:/app/config
+      - ./config/settings.toml:/app/config/settings.toml:ro
+      - ./config/mappings.json:/app/config/mappings.json:ro
+      - ./output:/app/output
+    command: ["--serve-review-ui", "--ui-host", "0.0.0.0", "--ui-port", "8080"]
+    ports:
+      - "${REVIEW_UI_BIND_IP:-127.0.0.1}:${REVIEW_UI_PORT:-8080}:8080"
+    restart: unless-stopped
